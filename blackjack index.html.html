@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ultimate Blackjack Master</title>
+<style>
+    :root {
+        --bg-casino: radial-gradient(circle at top, #1a7a3a 0%, #083d1a 100%);
+        --primary: #f1c40f;
+        --accent: #e74c3c;
+        --hit: #3498db;
+        --stand: #e67e22;
+        --double: #9b59b6;
+        --split: #2ecc71;
+        --text-light: #ecf0f1;
+        --bg-dark: rgba(0, 0, 0, 0.6);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+        font-family: 'Helvetica Neue', Arial, sans-serif;
+        background: var(--bg-casino);
+        color: var(--text-light);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    header {
+        width: 100%; padding: 15px 20px;
+        background: var(--bg-dark);
+        box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        text-align: center;
+    }
+
+    h1 { font-size: 24px; letter-spacing: 2px; color: var(--primary); }
+
+    /* ナビゲーションメニュー */
+    nav {
+        display: flex; justify-content: center; gap: 10px;
+        width: 100%; max-width: 800px; padding: 15px 10px;
+        flex-wrap: wrap;
+    }
+    
+    .nav-btn {
+        padding: 10px 15px; font-size: 14px; font-weight: bold;
+        background: rgba(255,255,255,0.1); color: white;
+        border: 2px solid transparent; border-radius: 8px;
+        cursor: pointer; transition: 0.3s;
+    }
+    
+    .nav-btn.active {
+        background: var(--primary); color: #000;
+        border-color: #fff; box-shadow: 0 0 10px rgba(241, 196, 15, 0.5);
+    }
+
+    /* 各画面のコンテナ */
+    .view-container {
+        width: 100%; max-width: 800px; padding: 10px;
+        display: none; flex-direction: column; align-items: center;
+    }
+    .view-container.active { display: flex; animation: fadeIn 0.3s ease; }
+
+    /* --- モード1: 計算機モード UI --- */
+    .calc-box {
+        background: var(--bg-dark); width: 100%; border-radius: 12px; padding: 20px;
+        text-align: center; max-width: 500px; margin-top: 10px;
+    }
+    .input-group { margin-bottom: 20px; }
+    .input-group label { display: block; margin-bottom: 8px; font-weight: bold; color: #ccc;}
+    select {
+        padding: 12px; font-size: 18px; border-radius: 8px;
+        background: #fff; color: #000; border: none; width: 80px; text-align: center;
+        margin: 0 5px; cursor: pointer;
+    }
+    .btn-calc {
+        padding: 15px 30px; font-size: 18px; background: var(--primary); color: #000;
+        border: none; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%;
+        margin-top: 10px; box-shadow: 0 4px 0 #b7950b;
+    }
+    .btn-calc:active { transform: translateY(4px); box-shadow: none; }
+    #calc-result {
+        margin-top: 25px; padding: 15px; border-radius: 8px; background: rgba(255,255,255,0.1);
+        display: none; text-align: left;
+    }
+
+    /* --- モード2: 練習モード UI (前回踏襲) --- */
+    .stats-board {
+        display: flex; justify-content: space-around; width: 100%; margin-bottom: 15px;
+        background: var(--bg-dark); padding: 10px; border-radius: 10px; font-size: 14px; font-weight: bold;
+    }
+    .zone { width: 100%; text-align: center; margin-bottom: 20px; min-height: 140px; }
+    .zone h3 { margin-bottom: 10px; color: rgba(255,255,255,0.7); text-transform: uppercase; font-size: 14px;}
+    .cards { display: flex; justify-content: center; gap: 15px; }
+    .card {
+        width: 80px; height: 115px; background: #fff; border-radius: 8px;
+        box-shadow: 2px 4px 12px rgba(0,0,0,0.5);
+        display: flex; flex-direction: column; justify-content: space-between;
+        padding: 6px; font-size: 20px; font-weight: bold; position: relative;
+    }
+    .card.hidden { background: repeating-linear-gradient(45deg, #c0392b, #c0392b 10px, #fff 10px, #fff 20px); border: 3px solid #fff; }
+    .card-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 32px; }
+    .card-bottom { text-align: right; transform: rotate(180deg); }
+    .text-red { color: #d32f2f; } .text-black { color: #212121; }
+    
+    .controls { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; justify-content: center; }
+    button.action-btn {
+        padding: 12px 24px; font-size: 16px; font-weight: bold; border: none; border-radius: 50px;
+        cursor: pointer; color: #fff; box-shadow: 0 4px 0 rgba(0,0,0,0.2); transition: 0.1s;
+    }
+    button.action-btn:active { transform: translateY(4px); box-shadow: none; }
+    .btn-hit { background-color: var(--hit); }
+    .btn-stand { background-color: var(--stand); }
+    .btn-double { background-color: var(--double); }
+    .btn-split { background-color: var(--split); }
+    
+    .feedback-panel {
+        width: 100%; background: var(--bg-dark); border-radius: 12px;
+        padding: 15px; text-align: center; margin-bottom: 20px; display: none;
+    }
+    .correct { color: #2ecc71; } .wrong { color: #e74c3c; }
+
+    /* --- モード3: ガイドモード UI --- */
+    .guide-box {
+        background: #fff; color: #333; width: 100%; border-radius: 12px;
+        padding: 25px; max-height: 70vh; overflow-y: auto; text-align: left;
+        line-height: 1.6; font-size: 15px;
+    }
+    .guide-box h2 { color: #1a7a3a; border-bottom: 2px solid #1a7a3a; padding-bottom: 5px; margin: 25px 0 15px; }
+    .guide-box h2:first-child { margin-top: 0; }
+    .guide-box h3 { color: #2c3e50; margin: 15px 0 10px; }
+    .guide-box p { margin-bottom: 15px; }
+    .guide-box ul { margin-bottom: 15px; padding-left: 20px; }
+    .guide-box li { margin-bottom: 5px; }
+    .highlight-box { background: #f9f9f9; border-left: 4px solid var(--primary); padding: 10px 15px; margin: 15px 0; font-weight: bold;}
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+    .hidden-ui { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+    <h1>♠ BLACKJACK MASTER ♣</h1>
+</header>
+
+<nav>
+    <button class="nav-btn active" onclick="switchMode('mode-calc', this)">計算機モード</button>
+    <button class="nav-btn" onclick="switchMode('mode-practice', this)">練習モード</button>
+    <button class="nav-btn" onclick="switchMode('mode-guide', this)">指南書（ガイド）</button>
+</nav>
+
+<div id="mode-calc" class="view-container active">
+    <div class="calc-box">
+        <p style="margin-bottom:20px; font-size:14px; color:#ddd;">手札を入力して、数学的に最も勝率が高い（または損失が少ない）アクションを確認します。</p>
+        
+        <div class="input-group">
+            <label>ディーラーの見えているカード (Upcard)</label>
+            <select id="calc-dealer">
+                <option value="2">2</option><option value="3">3</option><option value="4">4</option>
+                <option value="5">5</option><option value="6">6</option><option value="7">7</option>
+                <option value="8">8</option><option value="9">9</option><option value="10">10/J/Q/K</option>
+                <option value="A">A</option>
+            </select>
+        </div>
+
+        <div class="input-group">
+            <label>あなたのカード 2枚</label>
+            <select id="calc-p1">
+                <option value="2">2</option><option value="3">3</option><option value="4">4</option>
+                <option value="5">5</option><option value="6">6</option><option value="7">7</option>
+                <option value="8">8</option><option value="9">9</option><option value="10">10/J/Q/K</option>
+                <option value="A">A</option>
+            </select>
+            <span style="font-size:24px; vertical-align:middle;">+</span>
+            <select id="calc-p2">
+                <option value="2">2</option><option value="3">3</option><option value="4">4</option>
+                <option value="5">5</option><option value="6">6</option><option value="7">7</option>
+                <option value="8">8</option><option value="9">9</option><option value="10">10/J/Q/K</option>
+                <option value="A">A</option>
+            </select>
+        </div>
+
+        <button class="btn-calc" onclick="calculateAdvice()">最適アクションを計算</button>
+
+        <div id="calc-result">
+            </div>
+    </div>
+</div>
+
+<div id="mode-practice" class="view-container">
+    <div class="stats-board">
+        <span id="stat-accuracy">正解率: 0 / 0 (0%)</span>
+        <span id="stat-truecount">Tカウント: 0.0</span>
+    </div>
+
+    <div class="zone">
+        <h3>Dealer's Hand</h3>
+        <div class="cards" id="dealer-cards"></div>
+    </div>
+    
+    <div class="zone">
+        <h3>Your Hand <span id="player-total-label"></span></h3>
+        <div class="cards" id="player-cards"></div>
+    </div>
+
+    <div class="controls" id="controls">
+        <button class="action-btn btn-hit" onclick="playAction('H')">ヒット</button>
+        <button class="action-btn btn-stand" onclick="playAction('S')">スタンド</button>
+        <button class="action-btn btn-double" onclick="playAction('D')">ダブル</button>
+        <button class="action-btn btn-split" id="btn-split" onclick="playAction('P')">スプリット</button>
+    </div>
+
+    <div class="feedback-panel" id="feedback-panel">
+        <h2 id="feedback-title" style="margin-bottom:10px;">結果</h2>
+        <div id="analysis-box" style="text-align:left; font-size:14px; margin-bottom:15px;"></div>
+        <button class="btn-calc" onclick="startNewHand()" style="padding:10px 20px; font-size:16px;">次のハンドへ</button>
+    </div>
+</div>
+
+<div id="mode-guide" class="view-container">
+    <div class="guide-box">
+        <h2>第1章：ブラックジャックの基本ルール</h2>
+        <p>ブラックジャックは、ディーラー（カジノ側）とプレイヤー（あなた）の勝負です。カードの合計値を<b>「21」</b>に近づけた方が勝ちとなりますが、「21」を超えてしまうと<b>「バスト（負け）」</b>となります。</p>
+        
+        <p></p>
+
+        <h3>カードの数え方</h3>
+        <ul>
+            <li><b>2〜10</b>：そのままの数字</li>
+            <li><b>J, Q, K (絵札)</b>：すべて「10」と数える</li>
+            <li><b>A (エース)</b>：「1」または「11」として、都合の良い方で数えることができる。</li>
+        </ul>
+
+        <h2>第2章：強くなるための必須知識「ベーシックストラテジー」</h2>
+        <p>ブラックジャックは「運」だけのゲームではありません。自分の手札と、ディーラーの「見えている1枚のカード（アップカード）」の組み合わせから、<b>数学的に最も勝率が高い（期待値が高い）アクション</b>がすでに計算によって証明されています。</p>
+        <p>これをまとめた表を<b>「ベーシックストラテジー」</b>と呼びます。</p>
+        
+        <p></p>
+
+        <div class="highlight-box">
+            💡 <b>初心者が覚えるべき3つの鉄則</b><br>
+            1. 自分の合計が11以下の時は、絶対にバストしないので「ヒット」する。<br>
+            2. ディーラーのカードが「2〜6」の時、ディーラーはバストしやすい。自分が12以上なら無理せず「スタンド」する。<br>
+            3. 常に「見えない裏向きのカードは10である」と仮定して考える。
+        </div>
+
+        <h2>第3章：上級者への道「カードカウンティング」</h2>
+        <p>ベーシックストラテジーを完璧にこなしても、カジノ側の勝率が約50.5%とわずかに有利にできています。これをプレイヤー有利（期待値100%超え）にひっくり返す唯一の技術が<b>「カードカウンティング」</b>です。</p>
+
+        <p></p>
+
+        <p>最も有名な「Hi-Lo（ハイロー）システム」では、出たカードを以下のように頭の中で足し引きします。</p>
+        <ul>
+            <li><b>2, 3, 4, 5, 6 が出たら： +1</b></li>
+            <li><b>7, 8, 9 が出たら： ±0（無視）</b></li>
+            <li><b>10, J, Q, K, A が出たら： -1</b></li>
+        </ul>
+        <p>この合計値（ランニングカウント）がプラスに大きいほど、デッキに「10やA」が多く残っていることを意味します。この時、プレイヤーにブラックジャックが出やすくなり、ディーラーがバストしやすくなるため、賭け金を上げるのが勝つためのセオリーです。</p>
+        <p><i>※練習モードでは、このカウント値をリアルタイムで表示しています。計算に慣れてみましょう！</i></p>
+    </div>
+</div>
+
+<script>
+/**
+ * --- コア・ロジック (戦略計算と確率) ---
+ */
+const dealerBustProb = { '2': 35.3, '3': 37.5, '4': 40.2, '5': 42.8, '6': 42.0, '7': 25.9, '8': 23.8, '9': 23.3, '10': 21.4, 'A': 11.6 };
+
+const strategyMap = {
+    hard: {
+        5: 'HHHHHHHHHH', 6: 'HHHHHHHHHH', 7: 'HHHHHHHHHH', 8: 'HHHHHHHHHH', 9: 'HDDDDHHHHH', 10: 'DDDDDDDDHH', 11: 'DDDDDDDDDD',
+        12: 'HHSSSHHHHH', 13: 'SSSSSHHHHH', 14: 'SSSSSHHHHH', 15: 'SSSSSHHHHH', 16: 'SSSSSHHHHH', 17: 'SSSSSSSSSS',
+        18: 'SSSSSSSSSS', 19: 'SSSSSSSSSS', 20: 'SSSSSSSSSS', 21: 'SSSSSSSSSS'
+    },
+    soft: {
+        13: 'HHHDDHHHHH', 14: 'HHHDDHHHHH', 15: 'HHDDDHHHHH', 16: 'HHDDDHHHHH', 17: 'HDDDDHHHHH', 18: 'SDDDDSSHHH',
+        19: 'SSSSSSSSSS', 20: 'SSSSSSSSSS', 21: 'SSSSSSSSSS'
+    },
+    pair: {
+        2: 'PPPPPPHHHH', 3: 'PPPPPPHHHH', 4: 'HHHPPSSHHH', 5: 'DDDDDDDDHH', 6: 'PPPPPHHHHH', 7: 'PPPPPPHHHH',
+        8: 'PPPPPPPPPP', 9: 'PPPPPSPPSS', 10: 'SSSSSSSSSS', 11: 'PPPPPPPPPP'
+    }
+};
+
+const actionNames = { 'H': 'ヒット (Hit)', 'S': 'スタンド (Stand)', 'D': 'ダブルダウン (Double)', 'P': 'スプリット (Split)' };
+
+function getCardVal(rank) {
+    if (['J','Q','K','10'].includes(rank)) return 10;
+    if (rank === 'A') return 11;
+    return parseInt(rank);
+}
+
+function calcHandVal(rank1, rank2) {
+    let v1 = getCardVal(rank1), v2 = getCardVal(rank2);
+    let total = v1 + v2;
+    let isSoft = (rank1 === 'A' || rank2 === 'A');
+    if (total > 21 && isSoft) total -= 10; // A,A の場合 12にする
+    return { total, isSoft };
+}
+
+function getOptimal(dRank, p1Rank, p2Rank) {
+    let dVal = getCardVal(dRank);
+    let dIndex = dVal === 11 ? 9 : dVal - 2;
+    let v1 = getCardVal(p1Rank), v2 = getCardVal(p2Rank);
+
+    if (v1 === v2) {
+        let action = strategyMap.pair[v1][dIndex];
+        if (action === 'P') return 'P';
+    }
+
+    let hand = calcHandVal(p1Rank, p2Rank);
+    if (hand.total >= 21) return 'S';
+    
+    if (hand.isSoft && hand.total < 21) {
+        return strategyMap.soft[hand.total][dIndex];
+    } else {
+        return strategyMap.hard[Math.max(5, hand.total)][dIndex];
+    }
+}
+
+function getPlayerBustProb(total, isSoft) {
+    if (isSoft || total <= 11) return 0;
+    const probs = {12:31, 13:39, 14:46, 15:54, 16:62, 17:69, 18:77, 19:85, 20:92, 21:100};
+    return probs[total] || 0;
+}
+
+/**
+ * --- UI 制御ロジック ---
+ */
+function switchMode(modeId, btnElement) {
+    document.querySelectorAll('.view-container').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById(modeId).classList.add('active');
+    btnElement.classList.add('active');
+}
+
+/**
+ * --- モード1: 計算機ロジック ---
+ */
+function calculateAdvice() {
+    let d = document.getElementById('calc-dealer').value;
+    let p1 = document.getElementById('calc-p1').value;
+    let p2 = document.getElementById('calc-p2').value;
+
+    let action = getOptimal(d, p1, p2);
+    let hand = calcHandVal(p1, p2);
+    let dBust = dealerBustProb[d === '10' ? '10' : d]; // A is correctly handled in data structure
+    let pBust = getPlayerBustProb(hand.total, hand.isSoft);
+
+    let resDiv = document.getElementById('calc-result');
+    resDiv.style.display = 'block';
+    resDiv.innerHTML = `
+        <h3 style="color:var(--primary); margin-bottom:10px; font-size:22px;">推奨アクション: ${actionNames[action]}</h3>
+        <p>あなたの合計: <b>${hand.total} ${hand.isSoft ? '(ソフト)' : ''}</b></p>
+        <hr style="border-color:rgba(255,255,255,0.2); margin:10px 0;">
+        <p style="margin-bottom:5px;">📊 <b>データ分析</b></p>
+        <ul style="list-style:none; font-size:14px; color:#ddd; line-height:1.6;">
+            <li>・ディーラー(${d})がバストする確率: <b>約 ${dBust}%</b></li>
+            <li>・あなたが次に引いてバストする確率: <b>約 ${pBust}%</b></li>
+        </ul>
+    `;
+}
+
+/**
+ * --- モード2: 練習モードロジック ---
+ */
+const suits = ['♥', '♦', '♠', '♣'];
+const ranks = ['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+let shoe = [], totalDecks = 6, runningCount = 0;
+let dealerCards = [], playerCards = [];
+let correctAnswers = 0, totalPlays = 0;
+
+function buildShoe() {
+    shoe = [];
+    for(let i=0; i<totalDecks; i++) for(let s of suits) for(let r of ranks) shoe.push({suit: s, rank: r});
+    for(let i = shoe.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shoe[i], shoe[j]] = [shoe[j], shoe[i]];
+    }
+    runningCount = 0;
+}
+
+function updateCount(rank) {
+    if (['2','3','4','5','6'].includes(rank)) runningCount += 1;
+    if (['10','J','Q','K','A'].includes(rank)) runningCount -= 1;
+}
+
+function drawCard() {
+    if (shoe.length < 20) buildShoe();
+    let card = shoe.pop();
+    updateCount(card.rank);
+    return card;
+}
+
+function renderCard(card, isHidden = false) {
+    let div = document.createElement('div');
+    div.className = 'card ' + (isHidden ? 'hidden' : '');
+    if (!isHidden) {
+        let isRed = card.suit === '♥' || card.suit === '♦';
+        div.classList.add(isRed ? 'text-red' : 'text-black');
+        div.innerHTML = `<div style="line-height:1;">${card.rank} ${card.suit}</div>
+                         <div class="card-center">${card.suit}</div>
+                         <div class="card-bottom" style="line-height:1;">${card.rank} ${card.suit}</div>`;
+    }
+    return div;
+}
+
+function startNewHand() {
+    document.getElementById('feedback-panel').style.display = 'none';
+    document.getElementById('controls').style.display = 'flex';
+    
+    dealerCards = [drawCard(), {suit: '?', rank: '?'}]; 
+    playerCards = [drawCard(), drawCard()];
+
+    const dealerContainer = document.getElementById('dealer-cards');
+    const playerContainer = document.getElementById('player-cards');
+    dealerContainer.innerHTML = ''; playerContainer.innerHTML = '';
+
+    dealerContainer.appendChild(renderCard(dealerCards[0]));
+    dealerContainer.appendChild(renderCard(dealerCards[1], true));
+    playerCards.forEach(c => playerContainer.appendChild(renderCard(c)));
+
+    let handObj = calcHandVal(playerCards[0].rank, playerCards[1].rank);
+    document.getElementById('player-total-label').innerText = `(合計: ${handObj.total}${handObj.isSoft ? ' ソフト' : ''})`;
+
+    let pVal1 = getCardVal(playerCards[0].rank), pVal2 = getCardVal(playerCards[1].rank);
+    document.getElementById('btn-split').style.display = (pVal1 === pVal2) ? 'inline-block' : 'none';
+    
+    updateStats();
+}
+
+function updateStats() {
+    let acc = totalPlays === 0 ? 0 : Math.round((correctAnswers / totalPlays) * 100);
+    let remainingDecks = Math.max(1, shoe.length / 52);
+    let trueCount = (runningCount / remainingDecks).toFixed(1);
+    
+    document.getElementById('stat-accuracy').innerText = `正解率: ${correctAnswers} / ${totalPlays} (${acc}%)`;
+    document.getElementById('stat-truecount').innerText = `Rカウント: ${runningCount} | Tカウント: ${trueCount}`;
+}
+
+function playAction(userAction) {
+    document.getElementById('controls').style.display = 'none';
+    
+    let optimalAction = getOptimal(dealerCards[0].rank, playerCards[0].rank, playerCards[1].rank);
+    let isCorrect = userAction === optimalAction;
+
+    if (isCorrect) correctAnswers++;
+    totalPlays++;
+    updateStats();
+
+    let dVal = dealerCards[0].rank === '10' || ['J','Q','K'].includes(dealerCards[0].rank) ? '10' : dealerCards[0].rank;
+    let dBust = dealerBustProb[dVal] || 0;
+    let handObj = calcHandVal(playerCards[0].rank, playerCards[1].rank);
+    let pBust = getPlayerBustProb(handObj.total, handObj.isSoft);
+
+    document.getElementById('feedback-panel').style.display = 'block';
+    document.getElementById('feedback-title').innerHTML = isCorrect ? 
+        `🎉 <span class="correct">正解！ (${actionNames[userAction]})</span>` : 
+        `❌ <span class="wrong">ミス！</span> 正解は <b>${actionNames[optimalAction]}</b>`;
+    
+    document.getElementById('analysis-box').innerHTML = `
+        <p>ディーラー(${dealerCards[0].rank})のバスト確率: <b>約 ${dBust.toFixed(1)} %</b></p>
+        <p>あなたがヒットした場合のバスト確率: <b>約 ${pBust.toFixed(1)} %</b></p>
+    `;
+}
+
+// 初期化
+buildShoe();
+startNewHand();
+
+</script>
+</body>
+</html>
